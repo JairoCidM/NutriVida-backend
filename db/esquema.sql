@@ -47,3 +47,25 @@ CREATE TABLE IF NOT EXISTS servicios (
   descripcion VARCHAR(400) NOT NULL DEFAULT '',
   activo BOOLEAN NOT NULL DEFAULT TRUE
 );
+
+CREATE TABLE IF NOT EXISTS citas (
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  paciente_id INTEGER NOT NULL REFERENCES usuarios (id),
+  nutricionista_codigo VARCHAR(6) NOT NULL,
+  fecha DATE NOT NULL,
+  hora TIME NOT NULL,
+  motivo VARCHAR(300) NOT NULL DEFAULT '',
+  total INTEGER NOT NULL,
+  estado VARCHAR(15) NOT NULL DEFAULT 'pendiente',
+  creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS citas_horario_unico ON citas (nutricionista_codigo, fecha, hora) WHERE estado <> 'cancelada';
+
+CREATE TABLE IF NOT EXISTS cita_servicios (
+  cita_id INTEGER NOT NULL REFERENCES citas (id) ON DELETE CASCADE,
+  servicio_codigo VARCHAR(5) NOT NULL REFERENCES servicios (codigo),
+  precio INTEGER NOT NULL,
+  cantidad SMALLINT NOT NULL DEFAULT 1 CHECK (cantidad > 0),
+  PRIMARY KEY (cita_id, servicio_codigo)
+);

@@ -11,6 +11,9 @@ import { crearUsuarioRouter } from './routes/usuario.routes.js';
 import { crearCatalogoRepository } from './repositories/catalogo.repository.js';
 import { crearCatalogoService } from './services/catalogo.service.js';
 import { crearCategoriaRouter, crearServicioRouter } from './routes/catalogo.routes.js';
+import { crearCitaRepository } from './repositories/cita.repository.js';
+import { crearCitaService } from './services/cita.service.js';
+import { crearCitaRouter } from './routes/cita.routes.js';
 
 export function crearApp(opciones) {
   const app = express();
@@ -41,6 +44,7 @@ export function crearApp(opciones) {
   const catalogoService = crearCatalogoService(catalogo);
   app.use('/api/v1/categorias', crearCategoriaRouter(catalogoService, seguridad));
   app.use('/api/v1/servicios', crearServicioRouter(catalogoService, seguridad));
+  app.use('/api/v1/citas', crearCitaRouter(crearCitaService(crearCitaRepository(opciones.pool), catalogo), seguridad));
 
   app.use((req, res) => {
     res.status(404).json({ mensaje: 'Ruta no encontrada.', detalles: [] });
