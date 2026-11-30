@@ -8,7 +8,7 @@ API REST de la **Clínica Nutricional NutriVida** (caso Forma D, Temuco), constr
 
 ## Estado del trabajo
 
-Avance al 22 de noviembre de 2026. Cada operación tiene uno de estos estados:
+Avance al 29 de noviembre de 2026 (entrega de la Evaluación Parcial 3). Cada operación tiene uno de estos estados:
 
 - **Probado:** implementado y comprobado en Swagger, Postman o el frontend, con el resultado guardado en la base de datos.
 - **Implementado:** el código está en el repositorio, pero falta probarlo.
@@ -30,9 +30,14 @@ Avance al 22 de noviembre de 2026. Cada operación tiene uno de estos estados:
 | Inicio de sesión desde el frontend | Página Iniciar sesión (Axios) | Probado | El formulario muestra "Ingresando...", entra al panel del rol y muestra el error genérico si las credenciales son incorrectas |
 | Registro desde el frontend | Página Crear cuenta (Axios) | Probado | Muestra "Creando cuenta...", luego el aviso de éxito en Iniciar sesión, y los errores 400 y 409 de la API |
 | Sesión en el frontend | `SesionProvider` y `sessionStorage` | Probado | La sesión sigue al recargar la página y se borra al cerrar sesión o si el token vence |
-| Administración de usuarios desde el frontend | Páginas Admin · Usuarios (Axios) | Diseñado | Antes de la presentación del jueves 26 |
-| Catálogo de servicios | `/api/v1/servicios` | Diseñado | Semana 16 |
-| Citas (flujo principal) | `/api/v1/citas` | Diseñado | Semana 16, con la regla de horario ocupado (409) |
+| Administración de usuarios desde el frontend | Páginas Admin · Usuarios (Axios) | Probado | Listar, crear, editar, activar y desactivar desde el panel; 409 con RUN o correo repetido |
+| Tablas del catálogo y las citas | `db/esquema.sql` | Probado | `categorias`, `servicios`, `citas` y `cita_servicios`, con 4 categorías y 18 servicios iniciales |
+| Catálogo público | `GET /api/v1/servicios`, `/servicios/{codigo}`, `/categorias`, `/categorias/{id}` | Probado | 200 sin token, con filtros `?categoria=` y `?q=`; 404 si no existe |
+| Gestión del catálogo | `POST`, `PUT` y `DELETE` en `/servicios` y `/categorias` | Probado | 201, 200 y 204 para administrador; 401 sin token; 403 para otros roles; 409 con código repetido o categoría con servicios activos |
+| Reservar cita | `POST /api/v1/citas` | Probado | 201 para paciente, con uno o más servicios y el total calculado por la API; 400 fuera de la agenda del nutricionista; **409 si el horario está ocupado** |
+| Ver citas | `GET /api/v1/citas`, `/citas/{id}` | Probado | El paciente ve solo las suyas, el nutricionista solo su agenda y el administrador todas; **403 con la cita de otra persona** |
+| Cambiar estado de una cita | `PUT /api/v1/citas/{id}/estado` | Probado | El paciente solo cancela (403 si intenta confirmar); el nutricionista y el administrador confirman, atienden o marcan inasistencia |
+| Catálogo y citas desde el frontend | Servicios, Categorías, Confirmar cita, Mis citas, Mi agenda, Admin · Servicios, Categorías y Citas | Probado | Recorrido completo en Chromium contra la API desplegada en la EC2 |
 | Despliegue con Amazon RDS | Guía 18 | Pendiente | Mismo código; solo cambian las variables de conexión |
 
 ## Alcance
@@ -91,7 +96,9 @@ erDiagram
 - El rol inicial lo asigna el servidor. Solo el administrador puede cambiarlo.
 - Los usuarios **no se borran: se desactivan** (`activo = false`). Así se conserva su historial de citas y la cuenta deja de poder iniciar sesión.
 - Los datos simulados del frontend (`src/data/usuarios.js`) pasan a ser los **datos iniciales** de `db/usuarios-iniciales.js`, con las mismas cuentas de prueba y su contraseña guardada con hash.
-- Próximas tablas: `nutricionistas`, `categorias`, `servicios`, `citas` y `cita_servicios`.
+- `categorias` y `servicios` guardan el catálogo. Los servicios y las categorías también se desactivan en vez de borrarse.
+- `citas` guarda la reserva (paciente, nutricionista, fecha, hora, motivo, total y estado) y `cita_servicios` los servicios de cada cita con su precio y cantidad.
+- **Regla de horario ocupado:** el índice único parcial `citas_horario_unico` sobre `(nutricionista_codigo, fecha, hora)` para las citas no canceladas. Así, aunque dos reservas lleguen al mismo tiempo, solo una se guarda y la otra recibe 409.
 
 ## Organización y responsabilidades
 
@@ -119,7 +126,7 @@ Misma división que la guía 19, con la estructura del proyecto de ejemplo de la
 
 Swagger UI muestra y permite probar todos los endpoints:
 
-- **Dirección pública:** `http://IP_PUBLICA_EC2:3000/api/docs`
+- **Dirección pública:** http://34.226.215.224:3000/api/docs (IP de la EC2 al 29 de noviembre de 2026; cambia si se reinicia el laboratorio)
 - **En la misma EC2:** `http://localhost:3000/api/docs`
 - **Contrato OpenAPI:** `/api/docs/openapi.json`
 
@@ -135,8 +142,8 @@ Todas las respuestas de error tienen la misma forma: `{ "mensaje": "...", "detal
 | 400 | JSON mal formado o datos que no cumplen las validaciones |
 | 401 | Credenciales incorrectas, o token ausente, alterado o vencido |
 | 403 | Rol sin permiso, o intento de ver o modificar los datos de otra persona |
-| 404 | El usuario no existe |
-| 409 | RUN o correo repetido, o cambio no permitido sobre la propia cuenta |
+| 404 | El usuario, servicio, categoría o cita no existe |
+| 409 | RUN, correo o código repetido, horario ocupado, categoría con servicios activos, o cambio no permitido sobre la propia cuenta |
 | 429 | Demasiados intentos de inicio de sesión |
 
 Relación con el frontend:
@@ -147,6 +154,10 @@ Relación con el frontend:
 | Iniciar sesión | `POST /api/v1/auth/login` y luego `GET /api/v1/auth/me` |
 | Admin · Usuarios (lista, nuevo, editar, activar) | `GET`, `POST`, `PUT` y `DELETE` en `/api/v1/usuarios` |
 | Panel del paciente · datos personales | `GET` y `PUT` en `/api/v1/usuarios/{id}` con su propio id |
+| Servicios, detalle y categorías | `GET` en `/api/v1/servicios` y `/api/v1/categorias` |
+| Admin · Servicios y Categorías | `POST`, `PUT` y `DELETE` en `/api/v1/servicios` y `/api/v1/categorias` |
+| Confirmar cita | `POST /api/v1/citas` |
+| Mis citas, Mi agenda, Admin · Citas y comprobante | `GET /api/v1/citas`, `GET /api/v1/citas/{id}` y `PUT /api/v1/citas/{id}/estado` |
 
 ## Seguridad
 
@@ -281,12 +292,25 @@ Pruebas manuales con `curl` contra la API y PostgreSQL en la EC2, el 18 de novie
 | Frontend: crear cuenta nueva y luego entrar con ella | Aviso de éxito y entra al panel de paciente | Aviso de éxito y entra al panel de paciente |
 | Frontend: crear cuenta con un correo ya registrado | Mensaje del 409 | "Ya existe un usuario con ese RUN o correo." |
 
+Pruebas del catálogo y las citas, el 29 de noviembre de 2026:
+
+| Caso | Resultado esperado | Resultado obtenido |
+|---|---|---|
+| Listar servicios sin token / con `?categoria=consulta` / con `?q=taller` | 200 | 18 / 5 / 3 servicios |
+| Crear servicio sin token / como paciente / como administrador / código repetido | 401 / 403 / 201 / 409 | 401 / 401 / 201 / 409 |
+| Desactivar una categoría con servicios activos | 409 | 409 |
+| Paciente reserva con dos servicios (CN001 y 2 × EV002) | 201 y total 55.400 | 201, total 55.400 |
+| Otro paciente pide el mismo nutricionista, fecha y hora | 409 | 409, "El nutricionista ya tiene una cita en ese horario." |
+| Reserva en un día que el nutricionista no atiende | 400 | 400, "El nutricionista no atiende ese día." |
+| Ver la cita: su paciente / otro paciente / su nutricionista / otro nutricionista / administrador | 200 / 403 / 200 / 403 / 200 | 200 / 403 / 200 / 403 / 200 |
+| Paciente intenta confirmar / cancela su cita | 403 / 200 | 403 / 200 |
+| Otro paciente reserva la hora liberada | 201 | 201 |
+| Frontend: reservar, ver el 409, agenda de la nutricionista y panel del administrador en Chromium | Pantallas con los datos de la API | Correcto |
+
 Pendiente: pruebas automatizadas con `node:test` y `supertest`, como el proyecto de ejemplo de la guía 20.
 
 ## Próximos pasos
 
-1. Conectar las páginas de administración de usuarios con Axios: lista, nuevo, editar y activar o desactivar.
-2. Catálogo: tablas `categorias` y `servicios`, y su CRUD con permisos por rol.
-3. Citas: tabla `citas`, el flujo de solicitud y la regla de horario ocupado (409).
-4. Desplegar el frontend en la EC2 y anotar su dirección pública.
-5. Pasar la base de datos a Amazon RDS siguiendo la guía 18.
+1. Conectar a la API las vistas que todavía usan datos locales: inicio, ofertas, reportes, servicios críticos, fichas de pacientes y reprogramación de citas.
+2. Pruebas automatizadas con `node:test` y `supertest`.
+3. Pasar la base de datos a Amazon RDS siguiendo la guía 18.
