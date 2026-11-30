@@ -130,6 +130,11 @@ Swagger UI muestra y permite probar todos los endpoints:
 - **En la misma EC2:** `http://localhost:3000/api/docs`
 - **Contrato OpenAPI:** `/api/docs/openapi.json`
 
+**Sin la EC2 encendida**, la documentación se puede ver de dos formas:
+
+1. **Con el archivo del contrato:** abrir https://editor.swagger.io, elegir **File → Import file** y cargar `openapi-NutriVida.json` (entregado en AVA). Muestra la misma página de Swagger, sin la opción de probar.
+2. **Levantando la API en otro computador:** seguir [Cómo ejecutar](#cómo-ejecutar) y abrir `http://localhost:3000/api/docs`. Permite probar todas las rutas.
+
 Para probar una ruta protegida: ejecutar `POST /api/v1/auth/login`, copiar el `accessToken`, presionar **Authorize**, pegarlo y luego probar, por ejemplo, `GET /api/v1/usuarios`.
 
 La IP pública de AWS Academy cambia cada vez que se reinicia el laboratorio, así que hay que revisarla antes de presentar. El puerto 3000 debe estar abierto en el grupo de seguridad de la EC2 para la IP de quien la consulta.
