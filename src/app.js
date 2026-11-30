@@ -8,6 +8,9 @@ import { crearAuthRouter } from './routes/auth.routes.js';
 import { crearAutenticacion } from './middlewares/autenticacion.js';
 import { crearUsuarioService } from './services/usuario.service.js';
 import { crearUsuarioRouter } from './routes/usuario.routes.js';
+import { crearCatalogoRepository } from './repositories/catalogo.repository.js';
+import { crearCatalogoService } from './services/catalogo.service.js';
+import { crearCategoriaRouter, crearServicioRouter } from './routes/catalogo.routes.js';
 
 export function crearApp(opciones) {
   const app = express();
@@ -33,6 +36,11 @@ export function crearApp(opciones) {
   const seguridad = crearAutenticacion(usuarios);
   app.use('/api/v1/auth', crearAuthRouter(crearAuthService(usuarios), seguridad));
   app.use('/api/v1/usuarios', crearUsuarioRouter(crearUsuarioService(usuarios), seguridad));
+
+  const catalogo = crearCatalogoRepository(opciones.pool);
+  const catalogoService = crearCatalogoService(catalogo);
+  app.use('/api/v1/categorias', crearCategoriaRouter(catalogoService, seguridad));
+  app.use('/api/v1/servicios', crearServicioRouter(catalogoService, seguridad));
 
   app.use((req, res) => {
     res.status(404).json({ mensaje: 'Ruta no encontrada.', detalles: [] });

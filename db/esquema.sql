@@ -27,3 +27,23 @@ INSERT INTO roles (id, codigo, nombre) VALUES
   (2, 'nutricionista', 'Nutricionista'),
   (3, 'paciente', 'Paciente')
 ON CONFLICT (id) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS categorias (
+  id VARCHAR(40) PRIMARY KEY,
+  nombre VARCHAR(60) NOT NULL,
+  descripcion VARCHAR(300) NOT NULL DEFAULT '',
+  activo BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+CREATE TABLE IF NOT EXISTS servicios (
+  codigo VARCHAR(5) PRIMARY KEY,
+  categoria_id VARCHAR(40) NOT NULL REFERENCES categorias (id),
+  nombre VARCHAR(100) NOT NULL,
+  duracion SMALLINT,
+  modalidad VARCHAR(40) NOT NULL,
+  precio INTEGER NOT NULL CHECK (precio > 0),
+  precio_oferta INTEGER CHECK (precio_oferta > 0),
+  cupos SMALLINT NOT NULL DEFAULT 0 CHECK (cupos >= 0),
+  descripcion VARCHAR(400) NOT NULL DEFAULT '',
+  activo BOOLEAN NOT NULL DEFAULT TRUE
+);
