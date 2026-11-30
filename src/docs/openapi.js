@@ -1,3 +1,5 @@
+import { tagsCatalogoCitas, esquemasCatalogoCitas, rutasCatalogoCitas } from './catalogo-citas.openapi.js';
+
 const error = (descripcion, mensaje) => ({
   description: descripcion,
   content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' }, example: { mensaje: mensaje, detalles: [] } } }
@@ -35,13 +37,15 @@ export const documentoOpenApi = {
   tags: [
     { name: 'Estado', description: 'Comprobación del servicio' },
     { name: 'Autenticación', description: 'Registro, inicio de sesión y usuario actual' },
-    { name: 'Usuarios', description: 'Gestión de usuarios y roles' }
+    { name: 'Usuarios', description: 'Gestión de usuarios y roles' },
+    ...tagsCatalogoCitas
   ],
   components: {
     securitySchemes: {
       bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT', description: 'Token obtenido en POST /api/v1/auth/login' }
     },
     schemas: {
+      ...esquemasCatalogoCitas,
       Error: {
         type: 'object',
         properties: { mensaje: { type: 'string' }, detalles: { type: 'array', items: { type: 'string' } } }
@@ -126,6 +130,7 @@ export const documentoOpenApi = {
     }
   },
   paths: {
+    ...rutasCatalogoCitas,
     '/api/v1/health': {
       get: {
         tags: ['Estado'],
