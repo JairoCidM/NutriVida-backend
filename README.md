@@ -126,7 +126,7 @@ Misma división que la guía 19, con la estructura del proyecto de ejemplo de la
 
 Swagger UI muestra y permite probar todos los endpoints:
 
-- **Dirección pública:** http://34.226.215.224:3000/api/docs (IP de la EC2 al 29 de noviembre de 2026; cambia si se reinicia el laboratorio)
+- **Dirección pública:** http://3.80.240.104:3000/api/docs (IP de la EC2 al momento de la entrega, 29-11-2026. Cambia cada vez que se reinicia el laboratorio de AWS Academy; con la EC2 apagada, ver Swagger con `openapi-NutriVida.json`, como se explica abajo)
 - **En la misma EC2:** `http://localhost:3000/api/docs`
 - **Contrato OpenAPI:** `/api/docs/openapi.json`
 
